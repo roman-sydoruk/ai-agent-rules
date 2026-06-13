@@ -1,0 +1,7 @@
+{
+  "_comment": "Run with a key exported: POSTMAN_API_KEY=PMAK-... python3 mcp_driver.py postman_spec.json . The driver inherits POSTMAN_API_KEY from the environment (do NOT hardcode it here). 'calls' is left empty so the run does a discovery (tools/list); once you see the real tool names in --full mode, add e.g. {\"name\": \"<list-workspaces-tool>\", \"arguments\": {}} to exercise resource management.",
+  "command": "npx",
+  "args": ["-y", "@postman/postman-mcp-server", "--full"],
+  "env": {},
+  "calls": []
+}

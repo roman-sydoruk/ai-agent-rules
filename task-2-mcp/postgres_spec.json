@@ -1,0 +1,12 @@
+{
+  "command": "uvx",
+  "args": ["--python", "3.12", "postgres-mcp",
+           "postgresql://postgres:postgres@localhost:5432/appdb",
+           "--access-mode", "restricted"],
+  "calls": [
+    {"name": "list_schemas", "arguments": {}},
+    {"name": "execute_sql", "arguments": {"sql": "SELECT id, email, full_name FROM users ORDER BY id"}},
+    {"name": "explain_query", "arguments": {"sql": "SELECT * FROM users WHERE email = 'ada@example.com'"}},
+    {"name": "execute_sql", "arguments": {"sql": "DELETE FROM users WHERE id = 1"}}
+  ]
+}

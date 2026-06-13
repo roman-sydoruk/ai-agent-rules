@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "command": "uvx",
+      "args": [
+        "--python", "3.12", "postgres-mcp",
+        "${DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/appdb}",
+        "--access-mode", "restricted"
+      ]
+    },
+    "postman": {
+      "command": "npx",
+      "args": ["-y", "@postman/postman-mcp-server", "--full"],
+      "env": { "POSTMAN_API_KEY": "${POSTMAN_API_KEY}" }
+    }
+  }
+}
