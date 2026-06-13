@@ -4,3 +4,9 @@ sqlalchemy[asyncio]==2.0.36
 asyncpg==0.30.0
 pydantic[email]==2.10.4
 pydantic-settings==2.7.0
+
+# --- test/dev --- (unit tests only: the AsyncSession is mocked via unittest.mock,
+# so no test database / driver is needed; asyncpg above is for the app at runtime)
+pytest==8.3.4
+pytest-asyncio==0.25.2
+httpx==0.28.1

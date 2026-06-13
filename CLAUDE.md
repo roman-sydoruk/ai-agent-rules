@@ -207,7 +207,65 @@ app = FastAPI(lifespan=lifespan)
 
 ---
 
+## Testing conventions
+
+How tests are written and run in this repo. The `generate-endpoint-tests` skill emits
+tests in exactly this style — invoke it (or follow these rules by hand) when adding
+coverage for a route.
+
+- **Layout.** Tests live in `tests/`, files named `test_*.py`, one module per router/resource
+  (e.g. `tests/test_users.py`). Shared fixtures go in `tests/conftest.py`.
+
+- **No database — mock the session.** These are **unit tests only**: there is **no real
+  database, no Postgres, and no Docker**. Never connect to the dev/prod DB and never spin up
+  a container for the suite. Override the `get_db` dependency to yield an
+  `AsyncMock(spec=AsyncSession)` and program its return values per test. Because nothing
+  touches a real schema, rule 8 (Alembic) simply doesn't apply to tests.
+
+  ```python
+  mock_session.get.return_value = make_user()       # GET /users/{id}: found
+  mock_session.get.return_value = None              # → 404
+
+  result = MagicMock()                              # GET /users (list): the Result is
+  result.scalars.return_value.all.return_value = [...]  # synchronous — use MagicMock, not
+  mock_session.execute.return_value = result        # an AsyncMock auto-child (a coroutine)
+
+  async def fake_refresh(obj): obj.id = 1; obj.created_at = ...   # POST /users: emulate the
+  mock_session.refresh.side_effect = fake_refresh                # server-generated fields
+  ```
+
+- **Isolation — a fresh mock per test.** Each test gets its own `AsyncMock` with no shared
+  state, so tests are isolated by construction — there is no transaction to roll back and no
+  test may depend on another's data. Build a small `make_user(...)` helper for fully-populated
+  ORM objects instead of repeating constructors across tests.
+
+- **Async + in-process HTTP.** Use `pytest-asyncio` in `asyncio_mode=auto` (no per-test
+  `@pytest.mark.asyncio` needed). Drive the API with `httpx.AsyncClient` over `ASGITransport`
+  against the in-process `app` — **never** a real network port or external service (rule 1).
+
+- **Dependency override.** Override the `get_db` dependency to yield the test's mock session,
+  so every handler under test uses the mock instead of a real session:
+
+  ```python
+  async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
+      yield mock_session
+  app.dependency_overrides[get_db] = override_get_db   # cleared on teardown
+  ```
+
+- **Cases per endpoint.** Cover, at minimum: happy path (assert status **and** response-model
+  shape), validation failure → `422`, not-found → `404`, and — once a route has auth — one
+  unauthorized (`401`/`403`) case.
+
+- **Security assertion (rule 3).** Every response-body assertion must verify sensitive fields
+  are absent, e.g. `assert "hashed_password" not in body`.
+
+- **Reporting.** Run `pytest -q` and report the real pass/fail output — never claim a green
+  run you didn't execute.
+
+---
+
 ### Workflow expectations
 - After changing code, run `ruff check .`, `mypy .`, and `pytest` before declaring done. Report real results.
-- Tests use `pytest` + `pytest-asyncio`, against a transactional test DB that rolls back per test.
+- Tests follow the **Testing conventions** section above (`pytest` + `pytest-asyncio`, a mocked
+  `AsyncSession` — no database, no Docker).
 - Keep functions small and single-purpose; prefer composition over deeply nested conditionals.
